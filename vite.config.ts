@@ -7,4 +7,9 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  server: {
+    allowedHosts: [
+      'latrine-quadrant-unsworn.ngrok-free.dev',
+    ],
+  },
 });

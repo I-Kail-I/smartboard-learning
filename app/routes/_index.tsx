@@ -1,4 +1,5 @@
 import shadowTurtle from "~/assets/Shadow.png";
+import { Link } from "react-router";
 
 export function meta() {
   return [
@@ -52,10 +53,13 @@ function TrophyIcon({ className }: { className?: string }) {
 }
 
 const activities = [
-  { label: "Belajar", color: "bg-[#ff8c35]", Icon: BookIcon },
-  { label: "Bermain", color: "bg-[#5da2f6]", Icon: GameIcon },
+  { label: "Belajar", color: "bg-[#ff8c35]", Icon: BookIcon, to: "/pelajaran" },
+  { label: "Bermain", color: "bg-[#5da2f6]", Icon: GameIcon, to: "/bermain" },
   { label: "Hadiah", color: "bg-[#ed67b3]", Icon: TrophyIcon },
 ];
+
+const activityCardClass =
+  "grid min-h-[clamp(56px,7vh,76px)] min-w-0 grid-cols-[40px_1fr_16px] items-center rounded-[21px] px-4 py-[9px] text-left text-white no-underline shadow-[0_7px_12px_#245d7a24,inset_0_-3px_0_#00000012] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_10px_16px_#245d7a2c,inset_0_-3px_0_#00000012] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white max-sm:min-h-[60px] max-sm:rounded-[17px] max-sm:px-[15px] max-sm:py-2 max-sm:shadow-[0_5px_0_#00000020,0_8px_14px_#176d7030]";
 
 export default function Index() {
   return (
@@ -105,23 +109,38 @@ export default function Index() {
         className="absolute left-[58%] top-[27%] grid w-[23.5%] gap-3 max-sm:inset-x-[7.5%] max-sm:top-auto max-sm:bottom-[9%] max-sm:w-auto max-sm:gap-[10px]"
         aria-label="Aktivitas"
       >
-        {activities.map(({ label, color, Icon }) => (
-          <button
-            className={`grid min-h-[clamp(56px,7vh,76px)] min-w-0 grid-cols-[40px_1fr_16px] items-center rounded-[21px] border-0 px-4 py-[9px] text-left text-white shadow-[0_7px_12px_#245d7a24,inset_0_-3px_0_#00000012] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_10px_16px_#245d7a2c,inset_0_-3px_0_#00000012] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white max-sm:min-h-[60px] max-sm:rounded-[17px] max-sm:px-[15px] max-sm:py-2 max-sm:shadow-[0_5px_0_#00000020,0_8px_14px_#176d7030] ${color}`}
-            key={label}
-            type="button"
-          >
-            <span className="grid aspect-square w-10 place-items-center rounded-[10px] bg-white/35">
-              <Icon className="h-6 w-6" />
-            </span>
-            <span className="overflow-hidden pl-3 text-[clamp(12px,1.7vw,18px)] font-bold tracking-[0.035em] text-ellipsis uppercase whitespace-nowrap max-sm:pl-[11px] max-sm:text-[14px]">
-              {label}
-            </span>
-            <span className="justify-self-end text-[30px] leading-none font-light max-sm:text-[27px]" aria-hidden="true">
-              ›
-            </span>
-          </button>
-        ))}
+        {activities.map(({ label, color, Icon, to }) => {
+          const contents = (
+            <>
+              <span className="grid aspect-square w-10 place-items-center rounded-[10px] bg-white/35">
+                <Icon className="h-6 w-6" />
+              </span>
+              <span className="overflow-hidden pl-3 text-[clamp(12px,1.7vw,18px)] font-bold tracking-[0.035em] text-ellipsis uppercase whitespace-nowrap max-sm:pl-[11px] max-sm:text-[14px]">
+                {label}
+              </span>
+              <span className="justify-self-end text-[30px] leading-none font-light max-sm:text-[27px]" aria-hidden="true">
+                ›
+              </span>
+            </>
+          );
+          const className = `${activityCardClass} ${color}`;
+
+          return to ? (
+            <Link className={className} key={label} to={to}>
+              {contents}
+            </Link>
+          ) : (
+            <button
+              className={className}
+              key={label}
+              type="button"
+              disabled
+              aria-label={`${label} (segera hadir)`}
+            >
+              {contents}
+            </button>
+          );
+        })}
       </nav>
 
       <div
