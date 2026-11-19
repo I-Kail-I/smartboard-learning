@@ -23,7 +23,10 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: undefined,
-        globPatterns: ["**/*.{js,css,html,svg,png,jpg,jpeg,webp,ico,woff2}"],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globPatterns: [
+          "**/*.{js,css,html,svg,png,jpg,jpeg,webp,ico,woff2,mp3,ogg,wav,m4a}",
+        ],
         clientsClaim: true,
         skipWaiting: true,
         runtimeCaching: [

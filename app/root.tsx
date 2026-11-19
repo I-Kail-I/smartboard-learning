@@ -10,6 +10,7 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { BackgroundMusic } from "./components/BackgroundMusic";
 import { OfflineSupport } from "./components/OfflineSupport";
 import {
   hydrateProgress,
@@ -59,6 +60,7 @@ export default function App() {
   return (
     <>
       <OfflineSupport />
+      <BackgroundMusic />
       <Outlet />
     </>
   );
