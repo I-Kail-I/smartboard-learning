@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-const CACHE_READY_KEY = "kiddiemath:offline-ready";
-
-// Every page in the app. They get downloaded after the first online visit so
-// the whole app keeps working without a connection.
+// Every page in the app. The generated service worker caches build assets and
+// handles fetch strategies; warming these routes makes the app usable offline.
 const PAGES = [
   "/",
   "/pelajaran",
@@ -16,88 +14,17 @@ const PAGES = [
   "/bermain/balon-berhitung",
 ];
 
-const ASSET_PATTERN = /["'(](\/assets\/[^"')\s]+)["')]/g;
-const FONT_PATTERN = /url\((['"]?)(https:\/\/fonts\.gstatic\.com\/[^'")]+)\1\)/g;
-
 async function hasOfflineCache() {
   if (typeof caches === "undefined") return false;
   try {
-    return Boolean(await caches.match("/"));
+    const cached = await Promise.all(PAGES.map((page) => caches.match(page)));
+    return cached.every(Boolean);
   } catch {
     return false;
   }
 }
 
-function shouldCache(rawUrl: string) {
-  try {
-    const url = new URL(rawUrl, window.location.origin);
-    if (url.origin === window.location.origin) return true;
-    return /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  } catch {
-    return false;
-  }
-}
-
-async function downloadEverything() {
-  const queue: string[] = [];
-  const seen = new Set<string>();
-
-  const enqueue = (rawUrl: string) => {
-    if (!shouldCache(rawUrl)) return;
-    const url = new URL(rawUrl, window.location.origin);
-    const key = url.pathname + url.search;
-    if (seen.has(key)) return;
-    seen.add(key);
-    queue.push(key.startsWith("/") ? key : url.href);
-  };
-
-  // First grab each page as HTML (the service worker stores them).
-  const pages: string[] = [];
-  for (const page of PAGES) {
-    try {
-      const response = await fetch(page, { cache: "reload" });
-      if (response.ok) pages.push(await response.text());
-    } catch {
-      return false; // Lost the connection halfway through.
-    }
-  }
-
-  // Then collect the scripts, styles and images those pages use.
-  for (const html of pages) {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    doc
-      .querySelectorAll("script[src], link[href], img[src]")
-      .forEach((element) => {
-        const src = element.getAttribute("src");
-        const href = element.getAttribute("href");
-        if (src) enqueue(src);
-        if (href) enqueue(href);
-      });
-  }
-
-  // Fetch the assets and pull their nested references (images, fonts).
-  for (let index = 0; index < queue.length; index += 1) {
-    const url = queue[index];
-    try {
-      const response = await fetch(url, { cache: "reload" });
-      if (!response.ok) continue;
-
-      const type = response.headers.get("content-type") ?? "";
-      if (!/javascript|css/.test(type)) continue;
-
-      const text = await response.text();
-      for (const match of text.matchAll(ASSET_PATTERN)) enqueue(match[1]);
-      for (const match of text.matchAll(FONT_PATTERN)) enqueue(match[2]);
-    } catch {
-      // A single missing asset shouldn't stop the rest from being cached.
-    }
-  }
-
-  return true;
-}
-
-async function installOfflineContent() {
-  // Dev mode keeps live-reload intact; test offline with a production build.
+async function warmOfflineContent() {
   if (!import.meta.env.PROD) return false;
   if (!("serviceWorker" in navigator) || !navigator.onLine) return false;
 
@@ -105,7 +32,10 @@ async function installOfflineContent() {
     await navigator.serviceWorker.register("/sw.js");
     await navigator.serviceWorker.ready;
 
-    // The warm-up requests only get cached once the worker controls the page.
+    // Everything is already stored; no need to re-download it on every visit.
+    if (await hasOfflineCache()) return true;
+
+    // Warm-up requests only get cached once the worker controls the page.
     if (!navigator.serviceWorker.controller) {
       await new Promise<void>((resolve) => {
         const timer = window.setTimeout(resolve, 3000);
@@ -120,11 +50,18 @@ async function installOfflineContent() {
       });
     }
 
-    const finished = await downloadEverything();
-    if (finished) {
-      localStorage.setItem(CACHE_READY_KEY, "1");
-      return true;
+    for (const page of PAGES) {
+      try {
+        await fetch(page, {
+          cache: "reload",
+          headers: { accept: "text/html" },
+        });
+      } catch {
+        return false; // Lost the connection halfway through.
+      }
     }
+
+    return true;
   } catch (error) {
     console.warn("Tidak dapat menyiapkan mode offline.", error);
   }
@@ -140,13 +77,8 @@ export function OfflineSupport() {
 
   useEffect(() => {
     let cancelled = false;
-    const isAppReady = async () => {
-      if (localStorage.getItem(CACHE_READY_KEY) === "1") return true;
-      return hasOfflineCache();
-    };
-
     const sync = async () => {
-      const cached = await isAppReady();
+      const cached = await hasOfflineCache();
       if (cancelled) return;
       setReady(cached);
       setOffline(!navigator.onLine);
@@ -155,7 +87,7 @@ export function OfflineSupport() {
     const prepare = async () => {
       if (installing.current || !navigator.onLine) return;
       installing.current = true;
-      const finished = await installOfflineContent();
+      const finished = await warmOfflineContent();
       installing.current = false;
       if (finished && !cancelled) setReady(true);
       if (!cancelled) setOffline(!navigator.onLine);
@@ -185,7 +117,7 @@ export function OfflineSupport() {
 
   const retry = async () => {
     setRetrying(true);
-    const finished = await installOfflineContent();
+    const finished = await warmOfflineContent();
     if (finished) {
       setReady(true);
       setOffline(false);

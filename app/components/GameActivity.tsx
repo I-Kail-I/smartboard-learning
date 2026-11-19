@@ -1,64 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { ArrowLeft } from "lucide-react";
+import { clsx } from "clsx";
 import shadowTurtle from "~/assets/Shadow.png";
 import type {
   MathActivityConfig,
   MathActivityLevel,
 } from "~/data/math-activities";
-
-const POINTS_STORAGE_KEY = "kiddiemath:points";
-const POINTS_PER_LEVEL = 100;
+import {
+  POINTS_PER_LEVEL,
+  useActivityProgress,
+} from "~/stores/progress";
 
 type GameMode = "adventure" | "balloons";
-
-function readPoints(value: string | null) {
-  if (value === null) return 0;
-  if (!/^\d+$/.test(value)) {
-    throw new Error("Data poin tidak valid di penyimpanan browser.");
-  }
-
-  const points = Number(value);
-  if (!Number.isSafeInteger(points)) {
-    throw new Error("Jumlah poin melebihi batas yang didukung.");
-  }
-  return points;
-}
-
-function readCompletedLevels(value: string | null, levelCount: number) {
-  if (value === null) return [] as number[];
-
-  let saved: unknown;
-  try {
-    saved = JSON.parse(value);
-  } catch {
-    throw new Error("Data level permainan tidak valid di penyimpanan browser.");
-  }
-
-  if (!Array.isArray(saved)) {
-    throw new Error("Data level permainan tidak valid di penyimpanan browser.");
-  }
-
-  const levels = saved.filter(
-    (level): level is number =>
-      typeof level === "number" &&
-      Number.isInteger(level) &&
-      level >= 1 &&
-      level <= levelCount,
-  );
-  if (levels.length !== saved.length) {
-    throw new Error("Data level permainan tidak valid di penyimpanan browser.");
-  }
-
-  const completed = new Set(levels);
-  const contiguous: number[] = [];
-  for (let id = 1; completed.has(id); id += 1) {
-    contiguous.push(id);
-  }
-  if (contiguous.length !== completed.size) {
-    throw new Error("Urutan progres level permainan tidak valid.");
-  }
-  return contiguous;
-}
 
 function getAdventureNumbers(level: MathActivityLevel) {
   return level.tokens
@@ -98,18 +52,20 @@ export function GameActivity({
   activity: MathActivityConfig;
   mode: GameMode;
 }) {
-  const progressStorageKey = `kiddiemath:game:${activity.id}:completed-levels`;
-  const [points, setPoints] = useState(0);
-  const [completedLevels, setCompletedLevels] = useState<number[]>([]);
-  const completedRef = useRef<number[]>([]);
+  const {
+    points,
+    completedLevels,
+    completeLevel: awardLevel,
+    hydrated,
+    storageError,
+  } = useActivityProgress(activity.id);
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
   const [answerStatus, setAnswerStatus] = useState<
     "ready" | "incorrect" | "completed"
   >("ready");
   const [showHint, setShowHint] = useState(false);
   const [balloonStep, setBalloonStep] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-  const [storageError, setStorageError] = useState<string | null>(null);
+  const initialized = useRef(false);
   const levelCount = activity.levels.length;
   const activeLevel = activity.levels.find(
     (level) => level.id === activeLevelId,
@@ -117,93 +73,23 @@ export function GameActivity({
   const completed = completedLevels.length === levelCount;
 
   useEffect(() => {
-    try {
-      const savedPoints = window.localStorage.getItem(POINTS_STORAGE_KEY);
-      const loadedPoints = readPoints(savedPoints);
-      const savedLevels = window.localStorage.getItem(progressStorageKey);
-      const loadedLevels = readCompletedLevels(savedLevels, levelCount);
-      if (savedPoints === null) {
-        window.localStorage.setItem(POINTS_STORAGE_KEY, String(loadedPoints));
-      }
-      if (savedLevels === null) {
-        window.localStorage.setItem(progressStorageKey, JSON.stringify([]));
-      }
-
-      setPoints(loadedPoints);
-      setCompletedLevels(loadedLevels);
-      completedRef.current = loadedLevels;
-      setActiveLevelId(
-        loadedLevels.length < levelCount ? loadedLevels.length + 1 : null,
-      );
-    } catch (error) {
-      setStorageError(
-        error instanceof Error
-          ? error.message
-          : "Progres permainan tidak dapat dibaca.",
-      );
-    } finally {
-      setLoaded(true);
-    }
-  }, [levelCount, progressStorageKey]);
+    if (!hydrated || storageError || initialized.current) return;
+    initialized.current = true;
+    setActiveLevelId(
+      completedLevels.length < levelCount ? completedLevels.length + 1 : null,
+    );
+  }, [completedLevels.length, hydrated, levelCount, storageError]);
 
   function completeLevel() {
     if (!activeLevel || storageError) return;
-    if (completedRef.current.includes(activeLevel.id)) {
+    if (completedLevels.includes(activeLevel.id)) {
       setAnswerStatus("completed");
       return;
     }
 
-    let previousProgress: string | null = null;
-    let progressSaved = false;
-    try {
-      previousProgress = window.localStorage.getItem(progressStorageKey);
-      const latestCompleted = readCompletedLevels(previousProgress, levelCount);
-      if (latestCompleted.includes(activeLevel.id)) {
-        completedRef.current = latestCompleted;
-        setCompletedLevels(latestCompleted);
-        setPoints(readPoints(window.localStorage.getItem(POINTS_STORAGE_KEY)));
-        setAnswerStatus("completed");
-        return;
-      }
-
-      const nextPoints =
-        readPoints(window.localStorage.getItem(POINTS_STORAGE_KEY)) +
-        POINTS_PER_LEVEL;
-      if (!Number.isSafeInteger(nextPoints)) {
-        throw new Error("Jumlah poin melebihi batas yang didukung.");
-      }
-      const nextCompleted = [...latestCompleted, activeLevel.id];
-      window.localStorage.setItem(
-        progressStorageKey,
-        JSON.stringify(nextCompleted),
-      );
-      progressSaved = true;
-      window.localStorage.setItem(POINTS_STORAGE_KEY, String(nextPoints));
-
-      completedRef.current = nextCompleted;
-      setCompletedLevels(nextCompleted);
-      setPoints(nextPoints);
+    const result = awardLevel(activity.id, activeLevel.id);
+    if (result === "awarded" || result === "already") {
       setAnswerStatus("completed");
-    } catch (error) {
-      if (progressSaved) {
-        try {
-          if (previousProgress === null) {
-            window.localStorage.removeItem(progressStorageKey);
-          } else {
-            window.localStorage.setItem(progressStorageKey, previousProgress);
-          }
-        } catch {
-          setStorageError(
-            "Poin gagal disimpan dan progres tidak dapat dipulihkan. Muat ulang halaman sebelum melanjutkan.",
-          );
-          return;
-        }
-      }
-      setStorageError(
-        error instanceof Error
-          ? error.message
-          : "Poin tidak dapat disimpan di penyimpanan browser.",
-      );
     }
   }
 
@@ -278,20 +164,7 @@ export function GameActivity({
           aria-label="Kembali ke pilihan permainan"
           className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#ff8738] shadow-md transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff8738]"
         >
-          <svg
-            className="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M19 12H5m0 0 6 6m-6-6 6-6"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-            />
-          </svg>
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </Link>
         <div
           className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/80 shadow-inner sm:mx-[8%]"
@@ -323,7 +196,7 @@ export function GameActivity({
         <h1 className="mt-1 text-center text-[clamp(25px,6vw,36px)] leading-tight font-extrabold text-[#5ca2f7]">
           {activity.title}
         </h1>
-        {!loaded ? (
+        {!hydrated ? (
           <p className="mt-12 font-bold">Memuat progres...</p>
         ) : storageError ? (
           <div
@@ -354,11 +227,16 @@ export function GameActivity({
                   {activeLevel.choices.map((choice, index) => (
                     <button
                       aria-label={`Pilih jalan dengan jawaban ${choice}`}
-                      className={`min-h-[82px] flex-1 rounded-[23px_23px_18px_18px] border-b-[7px] border-[#00000018] px-2 text-center shadow-md transition hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:hover:translate-y-0 sm:min-h-[100px] ${
+                      className={clsx(
+                        "min-h-[82px] flex-1 rounded-[23px_23px_18px_18px] border-b-[7px] border-[#00000018] px-2 text-center shadow-md transition hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:hover:translate-y-0 sm:min-h-[100px]",
                         ["bg-[#43d985]", "bg-[#ff963c]", "bg-[#b96df0]"][
                           index % 3
-                        ]
-                      } ${answerStatus === "completed" && choice === activeLevel.answer ? "ring-4 ring-white ring-offset-2 ring-offset-[#47d88a]" : ""} ${answerStatus === "incorrect" ? "animate-pulse" : ""}`}
+                        ],
+                        answerStatus === "completed" &&
+                          choice === activeLevel.answer &&
+                          "ring-4 ring-white ring-offset-2 ring-offset-[#47d88a]",
+                        answerStatus === "incorrect" && "animate-pulse",
+                      )}
                       key={choice}
                       type="button"
                       disabled={answerStatus === "completed"}
@@ -446,15 +324,15 @@ export function GameActivity({
                             ? `Balon angka ${number} sudah pecah`
                             : `Pecahkan balon angka ${number}`
                         }
-                        className={`relative mx-auto grid aspect-[.82] w-full max-w-[116px] place-items-center rounded-[50%_50%_46%_46%] text-3xl font-black text-white shadow-[0_7px_0] transition duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-default sm:text-4xl ${
-                          colors[index % colors.length]
-                        } after:absolute after:-bottom-3 after:left-1/2 after:-translate-x-1/2 after:border-x-[9px] after:border-t-[13px] after:border-x-transparent ${
+                        className={clsx(
+                          "relative mx-auto grid aspect-[.82] w-full max-w-[116px] place-items-center rounded-[50%_50%_46%_46%] text-3xl font-black text-white shadow-[0_7px_0] transition duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-default sm:text-4xl after:absolute after:-bottom-3 after:left-1/2 after:-translate-x-1/2 after:border-x-[9px] after:border-t-[13px] after:border-x-transparent",
+                          colors[index % colors.length],
                           popped
                             ? "scale-75 opacity-20"
                             : answerStatus === "incorrect"
                               ? "animate-pulse"
-                              : "animate-bounce"
-                        }`}
+                              : "animate-bounce",
+                        )}
                         key={number}
                         type="button"
                         disabled={popped}

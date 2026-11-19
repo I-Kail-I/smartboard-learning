@@ -1,5 +1,7 @@
 import shadowTurtle from "~/assets/Shadow.png";
 import { Link } from "react-router";
+import { BookOpen, Gamepad2, Trophy } from "lucide-react";
+import { clsx } from "clsx";
 
 export function meta() {
   return [
@@ -11,51 +13,10 @@ export function meta() {
   ];
 }
 
-function BookIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M3.5 5.5c2.9-.9 5.7-.4 8.5 1.4v12c-2.8-1.8-5.6-2.3-8.5-1.4v-12Zm17 0c-2.9-.9-5.7-.4-8.5 1.4v12c2.8-1.8 5.6-2.3 8.5-1.4v-12Z"
-        fill="currentColor"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.5"
-      />
-      <path d="M12 7v12" stroke="#ff8c35" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function GameIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M7.1 7.5h9.8a4.6 4.6 0 0 1 4.4 5.9l-.7 2.4a2.7 2.7 0 0 1-4.3 1.3l-2-1.6h-4.6l-2 1.6a2.7 2.7 0 0 1-4.3-1.3l-.7-2.4a4.6 4.6 0 0 1 4.4-5.9Z"
-        fill="currentColor"
-      />
-      <path d="M7.3 10.4v4m-2-2h4m7.1-.7h.1m2.4 1.4h.1" stroke="#66a5ff" strokeLinecap="round" strokeWidth="1.7" />
-    </svg>
-  );
-}
-
-function TrophyIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M7 4h10v5.5a5 5 0 0 1-10 0V4Zm5 10.5v4m-3 1h6m-9-13H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-    </svg>
-  );
-}
-
 const activities = [
-  { label: "Belajar", color: "bg-[#ff8c35]", Icon: BookIcon, to: "/pelajaran" },
-  { label: "Bermain", color: "bg-[#5da2f6]", Icon: GameIcon, to: "/bermain" },
-  { label: "Hadiah", color: "bg-[#ed67b3]", Icon: TrophyIcon },
+  { label: "Belajar", color: "bg-[#ff8c35]", Icon: BookOpen, to: "/pelajaran" },
+  { label: "Bermain", color: "bg-[#5da2f6]", Icon: Gamepad2, to: "/bermain" },
+  { label: "Hadiah", color: "bg-[#ed67b3]", Icon: Trophy },
 ];
 
 const activityCardClass =
@@ -69,7 +30,7 @@ export default function Index() {
 
       <div className="absolute left-[2.5%] top-[2.5%] z-10 flex items-center gap-2 text-[clamp(10px,1vw,13px)] font-semibold text-[#005d4a] max-sm:left-[5%] max-sm:top-[3.5%] max-sm:gap-[7px] max-sm:text-[11px]">
         <span className="grid aspect-square w-[clamp(25px,3vw,34px)] place-items-center rounded-full bg-white text-[#ff8c35] shadow-[0_2px_6px_#557a6b22] max-sm:w-[27px]">
-          <BookIcon className="h-[58%] w-[58%]" />
+          <BookOpen className="h-[58%] w-[58%]" aria-hidden="true" />
         </span>
         <span>KiddieMath</span>
       </div>
@@ -113,7 +74,7 @@ export default function Index() {
           const contents = (
             <>
               <span className="grid aspect-square w-10 place-items-center rounded-[10px] bg-white/35">
-                <Icon className="h-6 w-6" />
+                <Icon className="h-6 w-6" aria-hidden="true" />
               </span>
               <span className="overflow-hidden pl-3 text-[clamp(12px,1.7vw,18px)] font-bold tracking-[0.035em] text-ellipsis uppercase whitespace-nowrap max-sm:pl-[11px] max-sm:text-[14px]">
                 {label}
@@ -123,7 +84,7 @@ export default function Index() {
               </span>
             </>
           );
-          const className = `${activityCardClass} ${color}`;
+          const className = clsx(activityCardClass, color);
 
           return to ? (
             <Link className={className} key={label} to={to}>

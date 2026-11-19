@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { ArrowLeft } from "lucide-react";
+import { clsx } from "clsx";
 import shadowTurtle from "~/assets/Shadow.png";
-
-const POINTS_STORAGE_KEY = "kiddiemath:points";
-const DEFAULT_POINTS = 0;
+import { useProgress, useStorageError } from "~/stores/progress";
 
 export function meta() {
   return [
@@ -55,36 +54,8 @@ const lessons = [
 ];
 
 export default function Pelajaran() {
-  const [points, setPoints] = useState(DEFAULT_POINTS);
-  const [pointsLoaded, setPointsLoaded] = useState(false);
-  const [storageError, setStorageError] = useState(false);
-
-  useEffect(() => {
-    try {
-      const savedPoints = window.localStorage.getItem(POINTS_STORAGE_KEY);
-
-      if (savedPoints !== null && /^\d+$/.test(savedPoints)) {
-        const parsedPoints = Number(savedPoints);
-        if (Number.isSafeInteger(parsedPoints)) {
-          setPoints(parsedPoints);
-        }
-      }
-    } catch {
-      setStorageError(true);
-    } finally {
-      setPointsLoaded(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!pointsLoaded || storageError) return;
-
-    try {
-      window.localStorage.setItem(POINTS_STORAGE_KEY, String(points));
-    } catch {
-      setStorageError(true);
-    }
-  }, [points, pointsLoaded, storageError]);
+  const points = useProgress((state) => state.points);
+  const storageError = useStorageError();
 
   return (
     <main className="relative isolate h-dvh w-full overflow-hidden bg-linear-to-r from-[#e7f6ff] via-[#fbfffd] to-[#e2ffed] font-sans text-[#075f4d] antialiased max-sm:from-[#c7edff] max-sm:via-[#c7edff] max-sm:to-[#c7edff]">
@@ -103,9 +74,7 @@ export default function Pelajaran() {
             aria-label="Kembali ke halaman utama"
             className="grid h-[clamp(38px,5.5vh,52px)] w-[clamp(38px,5.5vh,52px)] shrink-0 place-items-center rounded-[13px] bg-white text-[#ff8738] shadow-[0_5px_10px_#17445a20] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff8738] max-sm:h-[34px] max-sm:w-[34px] max-sm:rounded-[10px]"
           >
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M19 12H5m0 0 6 6m-6-6 6-6" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
-            </svg>
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
           <div className="max-sm:hidden">
             <h1 className="m-0 text-[clamp(23px,2.4vw,32px)] leading-none font-extrabold tracking-[-0.03em] text-white [text-shadow:1px_1px_0_#00a77f,-1px_-1px_0_#00a77f,1px_-1px_0_#00a77f,-1px_1px_0_#00a77f,0_3px_4px_#16634b30]">
@@ -123,7 +92,7 @@ export default function Pelajaran() {
           </div>
           {storageError && (
             <p className="m-0 max-w-48 rounded-lg bg-white/90 px-2 py-1 text-right text-[10px] font-medium text-red-700 shadow-sm" role="alert">
-              Poin tidak dapat disimpan di browser ini.
+              {storageError}
             </p>
           )}
         </div>
@@ -168,7 +137,10 @@ export default function Pelajaran() {
               </span>
             </>
           );
-          const className = `flex min-h-[clamp(92px,18vh,124px)] items-center gap-4 rounded-[clamp(20px,2.5vw,28px)] border-[4px] border-white/25 px-[clamp(14px,1.8vw,22px)] text-left text-white no-underline shadow-[0_6px_0_#0000001a] transition hover:-translate-y-1 hover:shadow-[0_9px_0_#00000018] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075f4d] max-sm:min-h-[clamp(72px,13vh,92px)] max-sm:gap-2 max-sm:rounded-[22px] max-sm:border-[3px] max-sm:px-[clamp(8px,4vw,16px)] ${color}`;
+          const className = clsx(
+            "flex min-h-[clamp(92px,18vh,124px)] items-center gap-4 rounded-[clamp(20px,2.5vw,28px)] border-[4px] border-white/25 px-[clamp(14px,1.8vw,22px)] text-left text-white no-underline shadow-[0_6px_0_#0000001a] transition hover:-translate-y-1 hover:shadow-[0_9px_0_#00000018] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075f4d] max-sm:min-h-[clamp(72px,13vh,92px)] max-sm:gap-2 max-sm:rounded-[22px] max-sm:border-[3px] max-sm:px-[clamp(8px,4vw,16px)]",
+            color,
+          );
 
           return to ? (
             <Link className={className} key={title} to={to}>

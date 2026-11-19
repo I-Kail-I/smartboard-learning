@@ -1,4 +1,6 @@
 import { Link } from "react-router";
+import { ArrowLeft, Lock } from "lucide-react";
+import { clsx } from "clsx";
 
 type Game = {
   id: string;
@@ -155,19 +157,6 @@ function GameArtwork({ theme }: { theme: Game["theme"] }) {
   return theme === "adventure" ? <AdventureArtwork /> : <BalloonArtwork />;
 }
 
-function LockIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d="M7 10V7a5 5 0 0 1 10 0v3h1.2a1.8 1.8 0 0 1 1.8 1.8v8.4a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 20.2v-8.4A1.8 1.8 0 0 1 5.8 10H7Zm2 0h6V7a3 3 0 0 0-6 0v3Z" />
-    </svg>
-  );
-}
-
 export function meta() {
   return [
     { title: "Waktunya Bermain! | KiddieMath" },
@@ -211,20 +200,7 @@ export default function Bermain() {
           aria-label="Kembali ke halaman utama"
           className="mt-4 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#ff8738] shadow-[0_4px_8px_#17445a20] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff8738] max-sm:mt-0 max-sm:h-9 max-sm:w-9 max-sm:rounded-[10px]"
         >
-          <svg
-            className="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M19 12H5m0 0 6 6m-6-6 6-6"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-            />
-          </svg>
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </Link>
         <div>
           <p className="m-0 text-[clamp(16px,1.8vw,22px)] leading-none font-extrabold text-white">
@@ -289,9 +265,10 @@ export default function Bermain() {
               </p>
               <Link
                 to={`/bermain/${game.id}`}
-                className={`mt-auto min-h-9 w-full flex items-center justify-center rounded-[11px] text-xs font-extrabold text-white shadow-[0_4px_0_#0000001c] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075f4d] max-sm:min-h-8 max-sm:rounded-[9px] max-sm:text-[10px] ${
-                  game.theme === "adventure" ? "bg-[#ff8c35]" : "bg-[#a77bf6]"
-                }`}
+                className={clsx(
+                  "mt-auto min-h-9 w-full flex items-center justify-center rounded-[11px] text-xs font-extrabold text-white shadow-[0_4px_0_#0000001c] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075f4d] max-sm:min-h-8 max-sm:rounded-[9px] max-sm:text-[10px]",
+                  game.theme === "adventure" ? "bg-[#ff8c35]" : "bg-[#a77bf6]",
+                )}
               >
                 MAIN
               </Link>
@@ -301,7 +278,10 @@ export default function Bermain() {
 
         <article className="relative flex h-[min(31vh,300px)] min-h-[250px] flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-[#c7dce9] bg-white/45 text-center text-[#8b9eaa] max-sm:h-[clamp(100px,14vh,120px)] max-sm:min-h-0 max-sm:rounded-[20px]">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-[#dfe8ed] max-sm:h-9 max-sm:w-9">
-            <LockIcon className="h-5 w-5 text-[#a6b8c2] max-sm:h-4 max-sm:w-4" />
+            <Lock
+              className="h-5 w-5 text-[#a6b8c2] max-sm:h-4 max-sm:w-4"
+              aria-hidden="true"
+            />
           </span>
           <h2 className="mt-3 text-sm font-extrabold max-sm:mt-2 max-sm:text-xs">
             Segera Hadir
@@ -309,7 +289,10 @@ export default function Bermain() {
           <span className="mt-2 rounded-full bg-[#e1ebf0] px-4 py-1 text-[10px] font-bold text-[#879aa6] max-sm:mt-1">
             Kuis Hutan
           </span>
-          <LockIcon className="absolute bottom-5 h-7 w-7 text-[#d2e0e7] max-sm:hidden" />
+          <Lock
+            className="absolute bottom-5 h-7 w-7 text-[#d2e0e7] max-sm:hidden"
+            aria-hidden="true"
+          />
         </article>
       </section>
 

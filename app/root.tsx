@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   isRouteErrorResponse,
   Links,
@@ -10,8 +11,15 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 import { OfflineSupport } from "./components/OfflineSupport";
+import {
+  hydrateProgress,
+  subscribeToProgressStorage,
+} from "./stores/progress";
 
 export const links: Route.LinksFunction = () => [
+  ...(import.meta.env.PROD
+    ? [{ rel: "manifest" as const, href: "/manifest.webmanifest" }]
+    : []),
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -43,6 +51,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    hydrateProgress();
+    return subscribeToProgressStorage();
+  }, []);
+
   return (
     <>
       <OfflineSupport />
