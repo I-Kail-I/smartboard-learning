@@ -2,6 +2,7 @@ import shadowTurtle from "~/assets/Shadow.png";
 import { Link } from "react-router";
 import { BookOpen, Gamepad2, Trophy } from "lucide-react";
 import { clsx } from "clsx";
+import { BackgroundMusic } from "~/components/BackgroundMusic";
 
 export function meta() {
   return [
@@ -25,6 +26,7 @@ const activityCardClass =
 export default function Index() {
   return (
     <main className="relative isolate h-dvh w-full overflow-hidden bg-[#c9efff] font-sans text-[#123d36] antialiased">
+      <BackgroundMusic />
       <div className="absolute inset-x-0 top-0 h-[70%] bg-linear-to-br from-[#d8f1ff] to-[#e6f7ff] max-sm:h-[67%] max-sm:from-[#c9efff] max-sm:to-[#b8e4ff]" />
       <div className="absolute inset-x-0 top-[70%] bottom-0 bg-linear-to-br from-[#d5ffe2] to-[#c7fbd9] max-sm:top-[67%] max-sm:bg-[#68e1aa]" />
 

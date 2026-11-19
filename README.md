@@ -70,10 +70,12 @@ progres tersimpan otomatis di browser.
 ### Musik Latar
 
 - Dua lagu anak diputar bergantian secara berulang sebagai musik latar.
+- Musik hanya aktif di halaman utama (dashboard). Begitu anak menavigasi ke pelajaran atau
+  permainan, musik berhenti otomatis, dan menyala lagi saat kembali ke halaman utama.
 - Tombol speaker di pojok kanan bawah untuk menyalakan atau mematikan musik.
 - Pilihan mute disimpan di `localStorage` dan diingat pada kunjungan berikutnya.
-- Musik tetap berjalan saat berpindah halaman dan tersedia secara offline.
 - Volume musik dibuat rendah (30%) agar tidak mengganggu aktivitas belajar.
+- Lagu sudah di-precache sehingga tersedia secara offline.
 
 > Browser modern memblokir autoplay bersuara sebelum ada interaksi pengguna. Aplikasi
 > mencoba memutar musik segera; jika diblokir, musik mulai otomatis pada **sentuhan,
@@ -116,7 +118,7 @@ progres tersimpan otomatis di browser.
 smartboard-learning/
 ├── app/
 │   ├── app.css                    # Konfigurasi Tailwind dan font
-│   ├── root.tsx                   # Layout root, hidrasi progres, musik, offline
+│   ├── root.tsx                   # Layout root, hidrasi progres, offline
 │   ├── routes.ts                  # Peta rute aplikasi
 │   ├── assets/
 │   │   └── Shadow.png             # Maskot kura-kura
