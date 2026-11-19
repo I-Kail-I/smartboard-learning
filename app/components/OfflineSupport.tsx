@@ -14,11 +14,55 @@ const PAGES = [
   "/bermain/balon-berhitung",
 ];
 
+// Must match the Workbox runtime cache name in vite.config.ts.
+const PAGES_CACHE = "kiddiemath-pages";
+
+async function isPageCached(page: string) {
+  if (typeof caches === "undefined") return false;
+  try {
+    return Boolean(await caches.match(page, { cacheName: PAGES_CACHE }));
+  } catch {
+    return false;
+  }
+}
+
 async function hasOfflineCache() {
   if (typeof caches === "undefined") return false;
   try {
-    const cached = await Promise.all(PAGES.map((page) => caches.match(page)));
+    const cached = await Promise.all(PAGES.map((page) => isPageCached(page)));
     return cached.every(Boolean);
+  } catch {
+    return false;
+  }
+}
+
+async function removeLegacyCaches() {
+  if (typeof caches === "undefined") return;
+  try {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter((key) => key.startsWith("kiddiemath-offline-"))
+        .map((key) => caches.delete(key)),
+    );
+  } catch {
+    // Not fatal; the new cache is still filled below.
+  }
+}
+
+async function cachePage(page: string) {
+  try {
+    const response = await fetch(page, {
+      cache: "reload",
+      headers: { accept: "text/html" },
+    });
+    if (!response.ok) return false;
+
+    // Store the page ourselves so warming does not depend on the worker
+    // controlling this tab yet. Workbox reads the same cache.
+    const cache = await caches.open(PAGES_CACHE);
+    await cache.put(page, response);
+    return true;
   } catch {
     return false;
   }
@@ -29,39 +73,18 @@ async function warmOfflineContent() {
   if (!("serviceWorker" in navigator) || !navigator.onLine) return false;
 
   try {
+    await removeLegacyCaches();
     await navigator.serviceWorker.register("/sw.js");
     await navigator.serviceWorker.ready;
 
     // Everything is already stored; no need to re-download it on every visit.
     if (await hasOfflineCache()) return true;
 
-    // Warm-up requests only get cached once the worker controls the page.
-    if (!navigator.serviceWorker.controller) {
-      await new Promise<void>((resolve) => {
-        const timer = window.setTimeout(resolve, 3000);
-        navigator.serviceWorker.addEventListener(
-          "controllerchange",
-          () => {
-            window.clearTimeout(timer);
-            resolve();
-          },
-          { once: true },
-        );
-      });
-    }
-
     for (const page of PAGES) {
-      try {
-        await fetch(page, {
-          cache: "reload",
-          headers: { accept: "text/html" },
-        });
-      } catch {
-        return false; // Lost the connection halfway through.
-      }
+      if (!(await cachePage(page))) return false; // Lost the connection.
     }
 
-    return true;
+    return hasOfflineCache();
   } catch (error) {
     console.warn("Tidak dapat menyiapkan mode offline.", error);
   }
@@ -78,7 +101,8 @@ export function OfflineSupport() {
   useEffect(() => {
     let cancelled = false;
     const sync = async () => {
-      const cached = await hasOfflineCache();
+      // The app can be used offline as long as the shell page is cached.
+      const cached = await isPageCached("/");
       if (cancelled) return;
       setReady(cached);
       setOffline(!navigator.onLine);
@@ -101,17 +125,32 @@ export function OfflineSupport() {
       setOffline(false);
       void prepare();
     };
+    const handleControllerChange = () => {
+      void prepare();
+    };
 
     void sync();
     void prepare();
 
     window.addEventListener("offline", handleOffline);
     window.addEventListener("online", handleOnline);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener(
+        "controllerchange",
+        handleControllerChange,
+      );
+    }
 
     return () => {
       cancelled = true;
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("online", handleOnline);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener(
+          "controllerchange",
+          handleControllerChange,
+        );
+      }
     };
   }, []);
 
