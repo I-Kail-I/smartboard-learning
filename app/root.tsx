@@ -10,6 +10,7 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { ButtonClickSound } from "./components/ButtonClickSound";
 import { OfflineSupport } from "./components/OfflineSupport";
 import {
   hydrateProgress,
@@ -58,6 +59,7 @@ export default function App() {
 
   return (
     <>
+      <ButtonClickSound />
       <OfflineSupport />
       <Outlet />
     </>
