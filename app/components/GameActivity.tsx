@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  Lightbulb,
+  Map,
+  PartyPopper,
+  Sparkles,
+  Star,
+  Trophy,
+} from "lucide-react";
 import { clsx } from "clsx";
 import shadowTurtle from "~/assets/Shadow.png";
 import type {
   MathActivityConfig,
   MathActivityLevel,
 } from "~/data/math-activities";
+import { shuffleChoices } from "~/data/math-activities";
 import {
   POINTS_PER_LEVEL,
   useActivityProgress,
@@ -28,7 +37,7 @@ function AdventureBrief({ level }: { level: MathActivityLevel }) {
   return (
     <div className="w-full rounded-[28px] border-2 border-white bg-white/95 p-5 shadow-[0_6px_0_#075f4d12] sm:p-7">
       <div className="flex items-center gap-2 text-xs font-extrabold tracking-wide text-[#ef8a31]">
-        <span aria-hidden="true">🗺️</span>
+        <Map className="h-4 w-4" aria-hidden="true" />
         MISI {level.id}: BANTU SHADOW!
       </div>
       <p className="mt-3 text-base leading-relaxed font-bold text-[#286f5e] sm:text-lg">
@@ -63,6 +72,7 @@ export function GameActivity({
   const [answerStatus, setAnswerStatus] = useState<
     "ready" | "incorrect" | "completed"
   >("ready");
+  const [displayChoices, setDisplayChoices] = useState<number[]>([]);
   const [showHint, setShowHint] = useState(false);
   const [balloonStep, setBalloonStep] = useState(0);
   const initialized = useRef(false);
@@ -79,6 +89,14 @@ export function GameActivity({
       completedLevels.length < levelCount ? completedLevels.length + 1 : null,
     );
   }, [completedLevels.length, hydrated, levelCount, storageError]);
+
+  useEffect(() => {
+    if (activeLevel) {
+      setDisplayChoices(shuffleChoices(activeLevel.choices));
+    } else {
+      setDisplayChoices([]);
+    }
+  }, [activeLevel?.id]);
 
   function completeLevel() {
     if (!activeLevel || storageError) return;
@@ -104,7 +122,7 @@ export function GameActivity({
 
   function popBalloon(number: number) {
     if (!activeLevel || answerStatus === "completed" || storageError) return;
-    const ascendingNumbers = [...activeLevel.choices].sort((a, b) => a - b);
+    const ascendingNumbers = [...displayChoices].sort((a, b) => a - b);
     if (number !== ascendingNumbers[balloonStep]) {
       setBalloonStep(0);
       setAnswerStatus("incorrect");
@@ -119,7 +137,9 @@ export function GameActivity({
   function continueGame() {
     if (!activeLevel) return;
     const nextLevelId = activeLevel.id + 1;
+    const nextLevel = activity.levels.find((level) => level.id === nextLevelId);
     setActiveLevelId(nextLevelId <= levelCount ? nextLevelId : null);
+    setDisplayChoices(nextLevel ? shuffleChoices(nextLevel.choices) : []);
     setAnswerStatus("ready");
     setShowHint(false);
     setBalloonStep(0);
@@ -129,10 +149,10 @@ export function GameActivity({
     ? getAdventureNumbers(activeLevel)
     : [];
   const balloonOrder = activeLevel
-    ? [...activeLevel.choices].sort((a, b) => a - b)
+    ? [...displayChoices].sort((a, b) => a - b)
     : [];
   const displayedBalloons = activeLevel
-    ? [...activeLevel.choices.slice(1), activeLevel.choices[0]]
+    ? displayChoices
     : [];
 
   const background =
@@ -181,11 +201,16 @@ export function GameActivity({
             style={{ width: `${(completedLevels.length / levelCount) * 100}%` }}
           />
         </div>
-        <div className="shrink-0 rounded-full bg-white/90 px-3 py-2 text-xs font-bold shadow-sm sm:text-sm">
-          <span className="mr-1 text-[#ffdb35]" aria-hidden="true">
-            ★
-          </span>
-          {points.toLocaleString("en-US")}
+        <div
+          aria-label={`${points} poin`}
+          className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/90 px-3 py-2 text-xs font-bold shadow-sm sm:text-sm"
+        >
+          <Star
+            aria-hidden="true"
+            className="h-3.5 w-3.5 shrink-0 text-[#ffc735]"
+            fill="currentColor"
+          />
+          <span>{points.toLocaleString("id-ID")}</span>
         </div>
       </header>
 
@@ -224,7 +249,7 @@ export function GameActivity({
                   <AdventureBrief level={activeLevel} />
                 </div>
                 <div className="mt-4 flex w-full items-center justify-between gap-2">
-                  {activeLevel.choices.map((choice, index) => (
+                  {displayChoices.map((choice, index) => (
                     <button
                       aria-label={`Pilih jalan dengan jawaban ${choice}`}
                       className={clsx(
@@ -253,11 +278,12 @@ export function GameActivity({
                 </div>
                 <button
                   aria-expanded={showHint}
-                  className="mt-4 rounded-full bg-white/80 px-4 py-2 text-xs font-extrabold text-[#28745e] shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28745e]"
+                  className="mt-4 flex items-center justify-center gap-1.5 rounded-full bg-white/80 px-4 py-2 text-xs font-extrabold text-[#28745e] shadow-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#28745e]"
                   type="button"
                   onClick={() => setShowHint((visible) => !visible)}
                 >
-                  {showHint ? "Tutup petunjuk" : "Minta petunjuk Shadow 💡"}
+                  {showHint ? "Tutup petunjuk" : "Minta petunjuk Shadow"}
+                  <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 {showHint && (
                   <p className="mt-2 max-w-md rounded-2xl bg-[#fff7d6] px-4 py-3 text-center text-xs leading-relaxed font-bold text-[#80601e] sm:text-sm">
@@ -338,7 +364,14 @@ export function GameActivity({
                         disabled={popped}
                         onClick={() => popBalloon(number)}
                       >
-                        {popped ? "✨" : number}
+                        {popped ? (
+                          <Sparkles
+                            className="h-6 w-6 sm:h-7 sm:w-7"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          number
+                        )}
                       </button>
                     );
                   })}
@@ -350,7 +383,7 @@ export function GameActivity({
                   {answerStatus === "incorrect"
                     ? "Ups! Cari balon bernomor paling kecil dulu, yuk."
                     : answerStatus === "completed"
-                      ? `Yeay! Urutan naik yang benar: ${balloonOrder.join(" → ")}. Semua balon pecah!`
+                      ? `Yeay! Urutan naik yang benar: ${balloonOrder.join(", ")}. Semua balon pecah!`
                       : `Balon ke-${Math.min(
                           balloonStep + 1,
                           balloonOrder.length,
@@ -373,8 +406,19 @@ export function GameActivity({
           </>
         ) : completed ? (
           <div className="mt-10 flex w-full flex-col items-center rounded-[28px] bg-white p-7 text-center shadow-lg sm:p-10">
-            <span className="text-6xl" aria-hidden="true">
-              {mode === "adventure" ? "🏆" : "🎈"}
+            <span
+              className={`grid h-20 w-20 place-items-center rounded-full ${
+                mode === "adventure"
+                  ? "bg-[#fff3e4] text-[#ef8a31]"
+                  : "bg-[#f3e9ff] text-[#a77bf6]"
+              }`}
+              aria-hidden="true"
+            >
+              {mode === "adventure" ? (
+                <Trophy className="h-10 w-10" />
+              ) : (
+                <PartyPopper className="h-10 w-10" />
+              )}
             </span>
             <h2 className="mt-4 text-2xl font-extrabold text-[#20a978]">
               Hebat! Semua level selesai!
@@ -404,7 +448,7 @@ export function GameActivity({
           {answerStatus === "incorrect"
             ? "Coba lagi, kamu pasti bisa!"
             : answerStatus === "completed"
-              ? "Yay! Kamu hebat! 🌟"
+              ? "Yay! Kamu hebat!"
               : "Ayo pilih jawabanmu!"}
           <span className="absolute -bottom-2 left-2 h-0 w-0 border-x-[8px] border-t-[9px] border-x-transparent border-t-white" />
         </div>

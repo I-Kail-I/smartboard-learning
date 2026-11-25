@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import {
   isRouteErrorResponse,
+  Link,
   Links,
   Meta,
   Outlet,
@@ -35,7 +36,7 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="id">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -67,15 +68,15 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  let message = "Ups!";
+  let details = "Terjadi kesalahan yang tidak terduga.";
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
     message = error.status === 404 ? "404" : "Error";
     details =
       error.status === 404
-        ? "The requested page could not be found."
+        ? "Halaman yang kamu cari tidak ditemukan."
         : error.statusText || details;
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
@@ -83,14 +84,24 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
-      {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
-          <code>{stack}</code>
-        </pre>
-      )}
+    <main className="grid min-h-dvh place-items-center bg-[#b9e5fb] p-6 font-sans text-[#075f4d] antialiased">
+      <div className="w-full max-w-md rounded-[28px] bg-white p-8 text-center shadow-[0_16px_40px_#245d7a26]">
+        <h1 className="m-0 text-3xl font-extrabold text-[#ff8c35]">
+          {message}
+        </h1>
+        <p className="mt-3 text-sm font-semibold text-[#3d5f58]">{details}</p>
+        <Link
+          className="mt-6 inline-flex min-h-10 items-center justify-center rounded-full bg-[#5da2f6] px-6 py-2.5 text-sm font-extrabold text-white shadow-[0_4px_0_#3f7fd1] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3f7fd1]"
+          to="/"
+        >
+          Kembali ke halaman utama
+        </Link>
+        {stack && (
+          <pre className="mt-6 w-full overflow-x-auto rounded-xl bg-[#f3f8f6] p-4 text-left text-xs text-[#3d5f58]">
+            <code>{stack}</code>
+          </pre>
+        )}
+      </div>
     </main>
   );
 }

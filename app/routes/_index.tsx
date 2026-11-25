@@ -1,6 +1,6 @@
 import shadowTurtle from "~/assets/Shadow.png";
 import { Link } from "react-router";
-import { BookOpen, Gamepad2, Trophy } from "lucide-react";
+import { BookOpen, ChevronRight, Gamepad2, Trophy } from "lucide-react";
 import { clsx } from "clsx";
 import { BackgroundMusic } from "~/components/BackgroundMusic";
 
@@ -17,7 +17,7 @@ export function meta() {
 const activities = [
   { label: "Belajar", color: "bg-[#ff8c35]", Icon: BookOpen, to: "/pelajaran" },
   { label: "Bermain", color: "bg-[#5da2f6]", Icon: Gamepad2, to: "/bermain" },
-  { label: "Hadiah", color: "bg-[#ed67b3]", Icon: Trophy },
+  { label: "Hadiah", color: "bg-[#ed67b3]", Icon: Trophy, to: "/hadiah" },
 ];
 
 const activityCardClass =
@@ -53,7 +53,7 @@ export default function Index() {
       <img
         className="absolute left-[23%] top-[13%] w-[26%] max-w-[360px] object-contain max-sm:left-[29%] max-sm:top-[8%] max-sm:w-[42%] max-sm:max-w-[195px]"
         src={shadowTurtle}
-        alt="Shadow the turtle mascot"
+        alt="Shadow si kura-kura"
       />
 
       <div className="absolute left-[21%] top-[57%] w-[34%] text-center max-sm:left-[5%] max-sm:top-[32%] max-sm:w-[90%]">
@@ -81,8 +81,8 @@ export default function Index() {
               <span className="overflow-hidden pl-3 text-[clamp(12px,1.7vw,18px)] font-bold tracking-[0.035em] text-ellipsis uppercase whitespace-nowrap max-sm:pl-[11px] max-sm:text-[14px]">
                 {label}
               </span>
-              <span className="justify-self-end text-[30px] leading-none font-light max-sm:text-[27px]" aria-hidden="true">
-                ›
+              <span className="justify-self-end" aria-hidden="true">
+                <ChevronRight className="h-4 w-4" />
               </span>
             </>
           );

@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, Lock, Zap } from "lucide-react";
 import { clsx } from "clsx";
 
 type Game = {
@@ -248,13 +248,7 @@ export default function Bermain() {
                   aria-hidden="true"
                 >
                   {game.theme === "adventure" ? (
-                    <svg
-                      className="h-4 w-4"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                    >
-                      <path d="m13.5 2-1 7h5L10.5 22l1-9h-5L13.5 2Z" />
-                    </svg>
+                    <Zap className="h-4 w-4" fill="currentColor" />
                   ) : (
                     <span className="text-sm font-extrabold">?</span>
                   )}
@@ -264,6 +258,7 @@ export default function Bermain() {
                 {game.description}
               </p>
               <Link
+                aria-label={`Mainkan ${game.title}`}
                 to={`/bermain/${game.id}`}
                 className={clsx(
                   "mt-auto min-h-9 w-full flex items-center justify-center rounded-[11px] text-xs font-extrabold text-white shadow-[0_4px_0_#0000001c] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075f4d] max-sm:min-h-8 max-sm:rounded-[9px] max-sm:text-[10px]",

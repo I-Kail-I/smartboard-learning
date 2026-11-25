@@ -19,13 +19,25 @@ export type CompleteLevelResult =
   | "invalid"
   | "storage-error";
 
+export type RedeemRewardResult =
+  | "redeemed"
+  | "already"
+  | "insufficient"
+  | "invalid"
+  | "storage-error";
+
 type ProgressState = {
   points: number;
   completed: Record<string, number[]>;
+  redeemedRewards: string[];
   completeLevel: (activityId: string, levelId: number) => CompleteLevelResult;
+  redeemReward: (rewardId: string, cost: number) => RedeemRewardResult;
 };
 
-type PersistedProgress = Pick<ProgressState, "points" | "completed">;
+type PersistedProgress = Pick<
+  ProgressState,
+  "points" | "completed" | "redeemedRewards"
+>;
 
 const EMPTY_LEVELS: number[] = [];
 
@@ -106,6 +118,18 @@ function sanitizeCompleted(value: unknown): Record<string, number[]> {
   return completed;
 }
 
+function sanitizeRedeemedRewards(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value.filter(
+        (reward): reward is string =>
+          typeof reward === "string" && reward.length > 0,
+      ),
+    ),
+  ];
+}
+
 function sanitizeLevels(value: unknown): number[] {
   if (!Array.isArray(value)) return [];
 
@@ -169,7 +193,7 @@ function migrateLegacyProgress() {
 
     const points = readLegacyPoints(localStorage.getItem(LEGACY_POINTS_KEY));
     const persisted: StorageValue<PersistedProgress> = {
-      state: { points, completed },
+      state: { points, completed, redeemedRewards: [] },
       version: 1,
     };
 
@@ -186,6 +210,7 @@ export const useProgress = create<ProgressState>()(
     (set, get) => ({
       points: 0,
       completed: {},
+      redeemedRewards: [],
       completeLevel(activityId, levelId) {
         const done = get().completed[activityId] ?? EMPTY_LEVELS;
         if (done.includes(levelId)) return "already";
@@ -214,6 +239,28 @@ export const useProgress = create<ProgressState>()(
         }
         return "awarded";
       },
+      redeemReward(rewardId, cost) {
+        if (!rewardId || !Number.isSafeInteger(cost) || cost <= 0) {
+          return "invalid";
+        }
+
+        const redeemedRewards = get().redeemedRewards;
+        if (redeemedRewards.includes(rewardId)) return "already";
+        const points = get().points;
+        if (points < cost) return "insufficient";
+
+        const previous = { points, redeemedRewards };
+        set({
+          points: points - cost,
+          redeemedRewards: [...redeemedRewards, rewardId],
+        });
+
+        if (storageHealth.getState().error !== null) {
+          set(previous);
+          return "storage-error";
+        }
+        return "redeemed";
+      },
     }),
     {
       name: PROGRESS_STORAGE_KEY,
@@ -223,6 +270,7 @@ export const useProgress = create<ProgressState>()(
       partialize: (state) => ({
         points: state.points,
         completed: state.completed,
+        redeemedRewards: state.redeemedRewards,
       }),
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<PersistedProgress> | null;
@@ -230,6 +278,7 @@ export const useProgress = create<ProgressState>()(
           ...currentState,
           points: isValidPoints(persisted?.points) ? persisted.points : 0,
           completed: sanitizeCompleted(persisted?.completed),
+          redeemedRewards: sanitizeRedeemedRewards(persisted?.redeemedRewards),
         };
       },
     },

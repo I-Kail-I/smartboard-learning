@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check, Lock, Star } from "lucide-react";
 import { clsx } from "clsx";
 import shadowTurtle from "~/assets/Shadow.png";
+import { MathObject } from "~/components/MathObject";
 import type {
   MathActivityConfig,
   MathActivityLevel,
   MathTokenKind,
 } from "~/data/math-activities";
+import { shuffleChoices } from "~/data/math-activities";
 import {
   POINTS_PER_LEVEL,
   useActivityProgress,
@@ -24,7 +26,7 @@ function getTokenClass(
     case "number":
       return "shrink-0 text-[clamp(32px,5vw,44px)] leading-none font-extrabold text-[#079d75]";
     case "objects":
-      return "flex max-w-[48%] shrink items-center justify-center text-center text-[clamp(16px,2.4vw,25px)] leading-snug font-bold text-[#ff4d51] [overflow-wrap:anywhere] max-sm:text-[clamp(14px,4vw,20px)]";
+      return "flex max-w-[54%] shrink flex-wrap items-center justify-center gap-x-1 gap-y-0.5";
     case "operator":
     case "equals":
       return "shrink-0 text-[clamp(32px,5vw,44px)] leading-none font-extrabold text-[#079d75]";
@@ -52,6 +54,7 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
     useActivityProgress(activity.id);
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+  const [displayChoices, setDisplayChoices] = useState<number[]>([]);
   const [answerStatus, setAnswerStatus] = useState<AnswerStatus>("ready");
   const [hasEarnedReward, setHasEarnedReward] = useState(false);
   const initialized = useRef(false);
@@ -69,14 +72,22 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
     (level) => level.id === activeLevelId,
   );
 
+  useEffect(() => {
+    if (activeLevel) {
+      setDisplayChoices(shuffleChoices(activeLevel.choices));
+    } else {
+      setDisplayChoices([]);
+    }
+  }, [activeLevel?.id]);
+
   function openLevel(levelId: number) {
     if (levelId > completedLevels.length + 1) return;
+    const level = activity.levels.find((item) => item.id === levelId);
     setActiveLevelId(levelId);
     setHasEarnedReward(false);
+    setDisplayChoices(level ? shuffleChoices(level.choices) : []);
     setSelectedAnswer(
-      completedLevels.includes(levelId)
-        ? activity.levels.find((level) => level.id === levelId)?.answer ?? null
-        : null,
+      completedLevels.includes(levelId) ? level?.answer ?? null : null,
     );
     setAnswerStatus(
       completedLevels.includes(levelId) ? "completed" : "ready",
@@ -165,9 +176,16 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
           />
         </div>
 
-        <div className="shrink-0 rounded-full bg-white/90 px-3 py-2 text-xs font-bold shadow-sm max-sm:px-2 max-sm:py-1.5 max-sm:text-[10px]">
-          <span className="mr-1 text-[#ffdb35]" aria-hidden="true">★</span>
-          {points.toLocaleString("en-US")}
+        <div
+          aria-label={`${points} poin`}
+          className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/90 px-3 py-2 text-xs font-bold shadow-sm max-sm:px-2 max-sm:py-1.5 max-sm:text-[10px]"
+        >
+          <Star
+            aria-hidden="true"
+            className="h-3.5 w-3.5 shrink-0 text-[#ffc735]"
+            fill="currentColor"
+          />
+          <span>{points.toLocaleString("id-ID")}</span>
         </div>
       </header>
 
@@ -196,25 +214,41 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
                   <path d="M5 6h14M5 10h14M7 4v12m10-12v12M8 20h8" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" />
                 </svg>
               </span>
-              {activeLevel.tokens.map((token, index) => (
-                <span
-                  aria-hidden="true"
-                  className={getTokenClass(
-                    token.kind,
-                    token.kind === "unknown" && selectedAnswer !== null,
-                    answerStatus === "incorrect",
-                  )}
-                  key={`${token.kind}-${index}`}
-                >
-                  {token.kind === "unknown" && selectedAnswer !== null
-                    ? selectedAnswer
-                    : token.text}
-                </span>
-              ))}
+              {activeLevel.tokens.map((token, index) =>
+                token.kind === "objects" && token.object ? (
+                  <span
+                    aria-hidden="true"
+                    className={getTokenClass(token.kind)}
+                    key={`${token.kind}-${index}`}
+                  >
+                    {Array.from({ length: token.count ?? 1 }, (_, itemIndex) => (
+                      <MathObject
+                        className="h-[clamp(18px,2.6vw,28px)] w-[clamp(18px,2.6vw,28px)]"
+                        key={itemIndex}
+                        object={token.object!}
+                      />
+                    ))}
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={getTokenClass(
+                      token.kind,
+                      token.kind === "unknown" && selectedAnswer !== null,
+                      answerStatus === "incorrect",
+                    )}
+                    key={`${token.kind}-${index}`}
+                  >
+                    {token.kind === "unknown" && selectedAnswer !== null
+                      ? selectedAnswer
+                      : token.text}
+                  </span>
+                ),
+              )}
             </div>
 
             <div className="mt-6 grid w-[90%] grid-cols-3 gap-3 max-sm:gap-2.5">
-              {activeLevel.choices.map((choice, index) => {
+              {displayChoices.map((choice, index) => {
                 const colors = [
                   "bg-[#43d985]",
                   "bg-[#ff963c]",
@@ -292,11 +326,11 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
             <div className="relative mb-8 rounded-xl bg-white px-4 py-3 text-xs font-semibold text-[#087e62] shadow-[0_3px_8px_#17445a14] max-sm:mb-5 max-sm:px-3 max-sm:py-2 max-sm:text-[10px]">
               {answerStatus === "completed"
                 ? hasEarnedReward
-                  ? "Hebat! Kamu dapat 100 poin! 🌟"
-                  : "Kamu sudah menyelesaikan level ini! 🌟"
+                  ? `Hebat! Kamu dapat ${POINTS_PER_LEVEL} poin!`
+                  : "Kamu sudah menyelesaikan level ini!"
                 : answerStatus === "incorrect"
                   ? "Belum tepat! Coba lagi ya."
-                  : "Hebat! Kamu pasti bisa! 🌟"}
+                  : "Hebat! Kamu pasti bisa!"}
               <span className="absolute -bottom-2 left-2 h-0 w-0 border-x-[8px] border-t-[9px] border-x-transparent border-t-white" />
             </div>
           </div>
@@ -307,7 +341,8 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
             Belajar {activity.title}
           </h1>
           <p className="mb-7 text-center text-sm font-semibold text-[#347968] max-sm:mb-5 max-sm:text-xs">
-            Selesaikan level untuk membuka level berikutnya dan dapatkan 100 poin!
+            Selesaikan level untuk membuka level berikutnya dan dapatkan{" "}
+            {POINTS_PER_LEVEL} poin!
           </p>
 
           {storageError && (
@@ -338,8 +373,20 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
                   <span className="text-2xl leading-none font-extrabold">
                     {level.id}
                   </span>
-                  <span className="text-[10px] font-semibold">
-                    {isCompleted ? "✓ Selesai" : isUnlocked ? "Mulai" : "🔒"}
+                  <span className="flex items-center gap-1 text-[10px] font-semibold">
+                    {isCompleted ? (
+                      <>
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                        Selesai
+                      </>
+                    ) : isUnlocked ? (
+                      "Mulai"
+                    ) : (
+                      <>
+                        <Lock className="h-3 w-3" aria-hidden="true" />
+                        Terkunci
+                      </>
+                    )}
                   </span>
                 </button>
               );

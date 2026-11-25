@@ -1,8 +1,12 @@
 import { Link } from "react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Star } from "lucide-react";
 import { clsx } from "clsx";
 import shadowTurtle from "~/assets/Shadow.png";
-import { useProgress, useStorageError } from "~/stores/progress";
+import {
+  useProgress,
+  useProgressHydrated,
+  useStorageError,
+} from "~/stores/progress";
 
 export function meta() {
   return [
@@ -27,7 +31,7 @@ const lessons = [
   {
     title: "Penjumlahan",
     count: "10 materi",
-    symbol: "🍎+🍎",
+    symbol: "+",
     color: "bg-[#61df91]",
     accent: "text-[#36d77a]",
     badge: "bg-[#45be74]",
@@ -55,6 +59,7 @@ const lessons = [
 
 export default function Pelajaran() {
   const points = useProgress((state) => state.points);
+  const hydrated = useProgressHydrated();
   const storageError = useStorageError();
 
   return (
@@ -87,8 +92,14 @@ export default function Pelajaran() {
         </div>
         <div className="flex flex-col items-end gap-1">
           <div className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-2 text-[clamp(11px,1.1vw,14px)] font-bold shadow-sm max-sm:gap-1 max-sm:px-2 max-sm:py-1.5 max-sm:text-[10px]">
-            <span className="text-[#ffdb35]" aria-hidden="true">★</span>
-            <span>{points.toLocaleString("en-US")} Poin</span>
+            <Star
+              aria-hidden="true"
+              className="h-3.5 w-3.5 shrink-0 text-[#ffc735]"
+              fill="currentColor"
+            />
+            <span>
+              {hydrated ? points.toLocaleString("id-ID") : "—"} Poin
+            </span>
           </div>
           {storageError && (
             <p className="m-0 max-w-48 rounded-lg bg-white/90 px-2 py-1 text-right text-[10px] font-medium text-red-700 shadow-sm" role="alert">

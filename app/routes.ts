@@ -8,6 +8,7 @@ export default [
   route("pelajaran/pengurangan", "./routes/pelajaran.pengurangan.tsx"),
   route("pelajaran/perkalian", "./routes/pelajaran.perkalian.tsx"),
   route("bermain", "./routes/bermain.tsx"),
+  route("hadiah", "./routes/hadiah.tsx"),
   route(
     "bermain/petualangan-angka",
     "./routes/bermain.petualangan-angka.tsx",
