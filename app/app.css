@@ -4,3 +4,52 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
+
+.click-sparkle {
+  position: fixed;
+  z-index: 9999;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.click-sparkle span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--spark-color);
+  box-shadow:
+    0 0 7px var(--spark-color),
+    0 0 13px #ffffff;
+  animation: click-spark-burst 700ms var(--spark-delay) cubic-bezier(.12,.75,.25,1) forwards;
+  transform-origin: center;
+}
+
+.click-sparkle span:nth-child(3n) {
+  width: 4px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+@keyframes click-spark-burst {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateY(-6px) scale(.25);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateY(calc(-1 * var(--spark-distance))) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .click-sparkle span {
+    animation-duration: 350ms;
+  }
+}
