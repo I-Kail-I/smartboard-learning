@@ -12,10 +12,12 @@ const PAGES = [
   "/bermain",
   "/bermain/petualangan-angka",
   "/bermain/balon-berhitung",
+  "/hadiah",
 ];
 
-// Must match the Workbox runtime cache name in vite.config.ts.
-const PAGES_CACHE = "kiddiemath-pages";
+// Must match the versioned Workbox runtime cache name in vite.config.ts.
+const PAGES_CACHE = __PAGES_CACHE__;
+const PAGES_CACHE_PREFIX = "kiddiemath-pages";
 
 async function isPageCached(page: string) {
   if (typeof caches === "undefined") return false;
@@ -42,7 +44,11 @@ async function removeLegacyCaches() {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter((key) => key.startsWith("kiddiemath-offline-"))
+        .filter(
+          (key) =>
+            key.startsWith("kiddiemath-offline-") ||
+            (key.startsWith(PAGES_CACHE_PREFIX) && key !== PAGES_CACHE),
+        )
         .map((key) => caches.delete(key)),
     );
   } catch {
@@ -80,11 +86,14 @@ async function warmOfflineContent() {
     // Everything is already stored; no need to re-download it on every visit.
     if (await hasOfflineCache()) return true;
 
+    let complete = true;
     for (const page of PAGES) {
-      if (!(await cachePage(page))) return false; // Lost the connection.
+      // Keep warming the remaining pages even if one fails; a single hiccup
+      // should not leave the whole app unusable offline.
+      if (!(await cachePage(page))) complete = false;
     }
 
-    return hasOfflineCache();
+    return complete && (await hasOfflineCache());
   } catch (error) {
     console.warn("Tidak dapat menyiapkan mode offline.", error);
   }

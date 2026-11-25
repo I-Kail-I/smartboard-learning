@@ -3,7 +3,16 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Version the warmed page cache per build. Without this, HTML cached by an old
+// deployment keeps pointing at hashed assets that the new service worker has
+// already removed, leaving the app broken when opened offline after an update.
+const BUILD_ID = Date.now().toString(36);
+const PAGES_CACHE = `kiddiemath-pages-${BUILD_ID}`;
+
 export default defineConfig({
+  define: {
+    __PAGES_CACHE__: JSON.stringify(PAGES_CACHE),
+  },
   plugins: [
     tailwindcss(),
     reactRouter(),
@@ -38,7 +47,7 @@ export default defineConfig({
                 Boolean(request.headers.get("accept")?.includes("text/html"))),
             handler: "NetworkFirst",
             options: {
-              cacheName: "kiddiemath-pages",
+              cacheName: PAGES_CACHE,
               networkTimeoutSeconds: 3,
               expiration: {
                 maxEntries: 30,

@@ -58,7 +58,11 @@ progres tersimpan otomatis di browser.
 - Service worker dibuat otomatis oleh Workbox saat build produksi.
 - Halaman di-cache dengan strategi **NetworkFirst** (timeout 3 detik) dan font dengan
   **CacheFirst**.
-- Sembilan rute aplikasi dipanaskan saat kunjungan online pertama agar dapat dibuka offline.
+- Sepuluh rute aplikasi dipanaskan saat kunjungan online pertama agar dapat dibuka offline.
+- Seluruh manifest rute dikirim bersama dokumen awal, sehingga perpindahan halaman
+  tetap berjalan tanpa koneksi.
+- Cache halaman diberi versi per build sehingga HTML lama tidak menunjuk ke aset
+  yang sudah dihapus setelah pembaruan.
 - Cache lama dari versi sebelumnya dibersihkan otomatis.
 - Saat offline dan cache belum siap, muncul dialog khusus dengan tombol **Coba lagi**.
 - Status online/offline dipantau secara langsung dan cache diperbarui saat koneksi kembali.
@@ -275,10 +279,11 @@ Konfigurasi PWA berada di `vite.config.ts`:
 - Precache mencakup JS, CSS, HTML, gambar, ikon, dan berkas audio.
 - Batas ukuran berkas precache dinaikkan menjadi 5 MiB agar kedua lagu ikut tersimpan.
 - Cache runtime:
-  - `kiddiemath-pages` untuk navigasi HTML (NetworkFirst, 30 entri, 30 hari).
+  - `kiddiemath-pages-<build>` untuk navigasi HTML (NetworkFirst, 30 entri, 30 hari).
+    Nama cache berubah tiap build agar HTML lama tidak dipakai bersama aset baru.
   - `kiddiemath-fonts` untuk font Google (CacheFirst, 20 entri, 1 tahun).
 - `OfflineSupport.tsx` mendaftarkan `/sw.js`, memanaskan seluruh rute ke
-  `kiddiemath-pages`, menghapus cache `kiddiemath-offline-*` versi lama, dan menampilkan
+  `kiddiemath-pages-<build>`, menghapus cache halaman versi lama, dan menampilkan
   dialog saat offline tanpa cache.
 
 Untuk menguji mode offline:
