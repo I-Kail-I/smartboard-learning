@@ -304,7 +304,7 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
 
             {answerStatus === "completed" && (
               <button
-                className="mt-1 rounded-full bg-[#ff8c35] px-7 py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#d66c24] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d66c24]"
+                className="mt-10 rounded-full bg-[#ff8c35] px-7 py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#d66c24] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d66c24]"
                 type="button"
                 onClick={continueToNextLevel}
               >
