@@ -30,6 +30,12 @@ export type MathActivityLevel = {
   tokens: MathToken[];
   answer: number;
   choices: number[];
+  /** Video pembelajaran belum siap, jadi tampilkan status "Segera datang". */
+  notAvailable: boolean;
+  video?: {
+    src: string;
+    poster?: string;
+  };
 };
 
 export type MathActivityConfig = {
@@ -64,11 +70,19 @@ function makeLevels(
     tokens: MathToken[];
     answer: number;
     choices: number[];
+    notAvailable?: boolean;
+    video?: {
+      src: string;
+      poster?: string;
+    };
   }>,
 ): MathActivityLevel[] {
   return questions.map((question, index) => ({
-    id: index + 1,
     ...question,
+    id: index + 1,
+    // Semua soal belum punya video. Set notAvailable: false dan isi video
+    // ketika media pembelajarannya sudah siap.
+    notAvailable: question.notAvailable ?? true,
   }));
 }
 

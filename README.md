@@ -25,6 +25,8 @@ progres tersimpan otomatis di browser.
 - Masing-masing materi memiliki **10 level** dengan tingkat kesulitan yang bertambah.
 - Soal disajikan sebagai token visual: angka, operator, emoji benda, dan kotak jawaban `?`.
   Materi mengenal angka menampilkan benda (🍎, ⭐, 🐢, dan lainnya) untuk dihitung.
+- Setiap soal memiliki pemutar video pembelajaran di atas soal. Selama videonya belum
+  diunggah, pemutar menampilkan status **Belum tersedia** dan **Segera datang**.
 - Tiga pilihan jawaban berwarna pada setiap soal.
 - Jawaban salah memberi umpan balik dan kesempatan mencoba lagi tanpa kehilangan progres.
 - Jawaban benar menandai level selesai dan membuka level berikutnya.
@@ -129,6 +131,7 @@ smartboard-learning/
 │   ├── components/
 │   │   ├── BackgroundMusic.tsx    # Playlist musik dan tombol mute
 │   │   ├── GameActivity.tsx       # Mesin permainan (petualangan & balon)
+│   │   ├── LessonVideoPlayer.tsx  # Pemutar video pembelajaran
 │   │   ├── MathActivity.tsx       # Mesin pelajaran dan grid level
 │   │   └── OfflineSupport.tsx     # Service worker, cache offline, dialog offline
 │   ├── data/

@@ -53,3 +53,17 @@
     animation-duration: 350ms;
   }
 }
+
+/* Media player fills the screen when the user enters fullscreen. */
+.lesson-video-player:fullscreen {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  background: #0b3a31;
+}
+
+.lesson-video-player:fullscreen .lesson-video-stage {
+  height: auto;
+  flex: 1 1 auto;
+}
