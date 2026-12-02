@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { ArrowLeft, Check, Lock, Star } from "lucide-react";
 import { clsx } from "clsx";
 import shadowTurtle from "~/assets/Shadow.png";
-import { LessonVideoPlayer } from "~/components/LessonVideoPlayer";
+import { LessonVideo } from "~/components/LessonVideo";
 import { MathObject } from "~/components/MathObject";
 import type {
   MathActivityConfig,
@@ -51,6 +51,8 @@ function getLevelColor(isCompleted: boolean, isUnlocked: boolean) {
 }
 
 export function MathActivity({ activity }: { activity: MathActivityConfig }) {
+  const [searchParams] = useSearchParams();
+  const isVideoMode = searchParams.get("mode") === "video";
   const { points, completedLevels, completeLevel, hydrated, storageError } =
     useActivityProgress(activity.id);
   const [activeLevelId, setActiveLevelId] = useState<number | null>(null);
@@ -147,6 +149,9 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
     }`;
   }
 
+  // Video still arrives on its own view so the quiz stays focused on answering.
+  if (isVideoMode) return <LessonVideo activity={activity} />;
+
   return (
     <main className="relative isolate h-dvh w-full overflow-hidden bg-linear-to-br from-[#e7f6ff] via-[#fafffc] to-[#e2ffed] font-sans text-[#075f4d] antialiased max-sm:from-[#c7edff] max-sm:via-[#c7edff] max-sm:to-[#c7edff]">
       <div className="absolute inset-x-0 bottom-0 h-[12%] bg-[#72d8c526]" />
@@ -203,61 +208,52 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
         <>
           <section
             aria-label={`${activity.title} level ${activeLevel.id}: ${activeLevel.question}`}
-            className="absolute inset-x-0 top-[12%] mx-auto flex w-[min(92%,42vw,540px)] flex-col items-center max-sm:top-[13.5%] max-sm:w-[92%]"
+            className="absolute inset-x-0 top-[22%] mx-auto flex w-[min(90%,36vw,460px)] flex-col items-center max-sm:top-[22%] max-sm:w-[92%]"
           >
             <h1 className="sr-only">
               {activity.title} · Level {activeLevel.id}
             </h1>
 
-            <div className="flex w-full flex-col gap-[clamp(10px,1.5vh,16px)]">
-              <LessonVideoPlayer
-                title={`${activity.title} level ${activeLevel.id}: ${activeLevel.question}`}
-                src={activeLevel.video?.src}
-                poster={activeLevel.video?.poster}
-                notAvailable={activeLevel.notAvailable}
-              />
-
-              <div className="relative flex min-h-[clamp(122px,28vh,150px)] w-full items-center justify-center gap-[clamp(2px,0.65vw,8px)] rounded-[28px] border-2 border-[#dff4eb] bg-white px-4 py-6 shadow-[0_5px_0_#00000012] max-sm:min-h-[128px] max-sm:gap-1.5 max-sm:rounded-[24px] max-sm:px-3">
-                <span className="absolute -left-4 -top-4 grid h-10 w-10 place-items-center rounded-xl bg-[#5da2f6] text-white shadow-md max-sm:-left-2 max-sm:-top-3 max-sm:h-8 max-sm:w-8">
-                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M5 6h14M5 10h14M7 4v12m10-12v12M8 20h8" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" />
-                  </svg>
-                </span>
-                {activeLevel.tokens.map((token, index) =>
-                  token.kind === "objects" && token.object ? (
-                    <span
-                      aria-hidden="true"
-                      className={getTokenClass(token.kind)}
-                      key={`${token.kind}-${index}`}
-                    >
-                      {Array.from({ length: token.count ?? 1 }, (_, itemIndex) => (
-                        <MathObject
-                          className="h-[clamp(18px,2.6vw,28px)] w-[clamp(18px,2.6vw,28px)]"
-                          key={itemIndex}
-                          object={token.object!}
-                        />
-                      ))}
-                    </span>
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className={getTokenClass(
-                        token.kind,
-                        token.kind === "unknown" && selectedAnswer !== null,
-                        answerStatus === "incorrect",
-                      )}
-                      key={`${token.kind}-${index}`}
-                    >
-                      {token.kind === "unknown" && selectedAnswer !== null
-                        ? selectedAnswer
-                        : token.text}
-                    </span>
-                  ),
-                )}
-              </div>
+            <div className="relative flex min-h-[clamp(122px,28vh,150px)] w-full items-center justify-center gap-[clamp(2px,0.65vw,8px)] rounded-[28px] border-2 border-[#dff4eb] bg-white px-4 py-6 shadow-[0_5px_0_#00000012] max-sm:min-h-[128px] max-sm:gap-1.5 max-sm:rounded-[24px] max-sm:px-3">
+              <span className="absolute -left-4 -top-4 grid h-10 w-10 place-items-center rounded-xl bg-[#5da2f6] text-white shadow-md max-sm:-left-2 max-sm:-top-3 max-sm:h-8 max-sm:w-8">
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 6h14M5 10h14M7 4v12m10-12v12M8 20h8" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" />
+                </svg>
+              </span>
+              {activeLevel.tokens.map((token, index) =>
+                token.kind === "objects" && token.object ? (
+                  <span
+                    aria-hidden="true"
+                    className={getTokenClass(token.kind)}
+                    key={`${token.kind}-${index}`}
+                  >
+                    {Array.from({ length: token.count ?? 1 }, (_, itemIndex) => (
+                      <MathObject
+                        className="h-[clamp(18px,2.6vw,28px)] w-[clamp(18px,2.6vw,28px)]"
+                        key={itemIndex}
+                        object={token.object!}
+                      />
+                    ))}
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={getTokenClass(
+                      token.kind,
+                      token.kind === "unknown" && selectedAnswer !== null,
+                      answerStatus === "incorrect",
+                    )}
+                    key={`${token.kind}-${index}`}
+                  >
+                    {token.kind === "unknown" && selectedAnswer !== null
+                      ? selectedAnswer
+                      : token.text}
+                  </span>
+                ),
+              )}
             </div>
 
-            <div className="mt-6 grid w-[90%] grid-cols-3 gap-3 max-sm:mt-5 max-sm:gap-2.5">
+            <div className="mt-6 grid w-[90%] grid-cols-3 gap-3 max-sm:gap-2.5">
               {displayChoices.map((choice, index) => {
                 const colors = [
                   "bg-[#43d985]",
@@ -314,7 +310,7 @@ export function MathActivity({ activity }: { activity: MathActivityConfig }) {
 
             {answerStatus === "completed" && (
               <button
-                className="mt-7 rounded-full bg-[#ff8c35] px-7 py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#d66c24] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d66c24] max-sm:mt-5"
+                className="mt-10 rounded-full bg-[#ff8c35] px-7 py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#d66c24] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d66c24]"
                 type="button"
                 onClick={continueToNextLevel}
               >

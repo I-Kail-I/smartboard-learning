@@ -1,5 +1,12 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowLeft, Star } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  ChevronDown,
+  Clapperboard,
+  Star,
+} from "lucide-react";
 import { clsx } from "clsx";
 import shadowTurtle from "~/assets/Shadow.png";
 import {
@@ -20,6 +27,7 @@ export function meta() {
 
 const lessons = [
   {
+    id: "mengenal-angka",
     title: "Mengenal Angka",
     count: "12 materi",
     symbol: "123",
@@ -29,6 +37,7 @@ const lessons = [
     to: "/pelajaran/mengenal-angka",
   },
   {
+    id: "penjumlahan",
     title: "Penjumlahan",
     count: "10 materi",
     symbol: "+",
@@ -38,6 +47,7 @@ const lessons = [
     to: "/pelajaran/penjumlahan",
   },
   {
+    id: "pengurangan",
     title: "Pengurangan",
     count: "8 materi",
     symbol: "−",
@@ -47,6 +57,7 @@ const lessons = [
     to: "/pelajaran/pengurangan",
   },
   {
+    id: "perkalian",
     title: "Perkalian",
     count: "15 materi",
     symbol: "×",
@@ -57,10 +68,171 @@ const lessons = [
   },
 ];
 
+type Lesson = (typeof lessons)[number];
+
+function MenuOption({
+  to,
+  icon,
+  title,
+  description,
+  color,
+  onSelect,
+}: {
+  to: string;
+  icon: ReactNode;
+  title: string;
+  description: string;
+  color: string;
+  onSelect: () => void;
+}) {
+  return (
+    <Link
+      to={to}
+      role="menuitem"
+      onClick={onSelect}
+      className="group flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2 text-left no-underline transition-colors hover:bg-[#eef7ff] focus-visible:bg-[#eef7ff] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#075f4d] max-sm:min-h-[60px]"
+    >
+      <span
+        className={clsx(
+          "grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white",
+          color,
+        )}
+      >
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-[15px] leading-tight font-extrabold">
+          {title}
+        </span>
+        <span className="text-[11px] leading-tight font-semibold text-[#5c8f83]">
+          {description}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function LessonCard({
+  lesson,
+  open,
+  onToggle,
+  onClose,
+  triggerRef,
+}: {
+  lesson: Lesson;
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  triggerRef: (node: HTMLButtonElement | null) => void;
+}) {
+  const { id, title, count, symbol, color, accent, badge, to } = lesson;
+  const menuId = `lesson-menu-${id}`;
+
+  return (
+    <div className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={menuId}
+        aria-haspopup="menu"
+        className={clsx(
+          "flex w-full min-h-[clamp(92px,18vh,124px)] cursor-pointer items-center gap-4 rounded-[clamp(20px,2.5vw,28px)] border-[4px] border-white/25 px-[clamp(14px,1.8vw,22px)] text-left text-white no-underline shadow-[0_6px_0_#0000001a] transition hover:-translate-y-1 hover:shadow-[0_9px_0_#00000018] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075f4d] max-sm:min-h-[clamp(72px,13vh,92px)] max-sm:gap-2 max-sm:rounded-[22px] max-sm:border-[3px] max-sm:px-[clamp(8px,4vw,16px)]",
+          color,
+          open && "-translate-y-1 shadow-[0_9px_0_#00000018]",
+        )}
+      >
+        <span className="grid h-[clamp(58px,9vw,82px)] w-[clamp(58px,9vw,82px)] shrink-0 place-items-center rounded-[clamp(14px,1.6vw,20px)] bg-white text-center max-sm:h-[clamp(42px,12vw,56px)] max-sm:w-[clamp(42px,12vw,56px)] max-sm:rounded-[13px]">
+          <span
+            className={`text-[clamp(20px,2vw,26px)] leading-none font-extrabold max-sm:text-[clamp(18px,5vw,20px)] ${accent}`}
+          >
+            {symbol}
+          </span>
+        </span>
+        <span className="flex min-w-0 flex-col items-start gap-2">
+          <span className="text-[clamp(15px,1.7vw,20px)] leading-tight font-bold max-sm:text-[clamp(11px,3.4vw,14px)]">
+            {title === "Mengenal Angka" ? (
+              <>
+                Mengenal
+                <br />
+                Angka
+              </>
+            ) : (
+              title
+            )}
+          </span>
+          <span
+            className={`rounded-full px-3 py-1 text-[8px] leading-none font-extrabold tracking-[0.08em] uppercase max-sm:px-2.5 ${badge}`}
+          >
+            {count}
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={clsx(
+            "ml-auto h-5 w-5 shrink-0 opacity-80 transition-transform duration-200 motion-reduce:transition-none max-sm:h-4 max-sm:w-4",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+
+      <div
+        id={menuId}
+        role="menu"
+        aria-label={`Cara belajar ${title}`}
+        aria-hidden={!open}
+        inert={!open}
+        className={clsx(
+          "absolute left-0 right-0 top-[calc(100%+10px)] z-40 origin-top rounded-[22px] bg-white p-2 text-[#075f4d] shadow-[0_16px_36px_#17445a33] transition duration-200 ease-out motion-reduce:transition-none max-sm:fixed max-sm:inset-x-[9.5%] max-sm:top-auto max-sm:bottom-[6%] max-sm:origin-bottom max-sm:rounded-[26px] max-sm:p-2.5",
+          open
+            ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
+            : "pointer-events-none -translate-y-1.5 scale-95 opacity-0 max-sm:translate-y-3",
+        )}
+      >
+        <MenuOption
+          to={to}
+          icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
+          title="Materi"
+          description="Latihan soal"
+          color={color}
+          onSelect={onClose}
+        />
+
+        <div className="mx-3 my-1 h-px bg-[#e3efea]" aria-hidden="true" />
+
+        <MenuOption
+          to={`${to}?mode=video`}
+          icon={<Clapperboard className="h-5 w-5" aria-hidden="true" />}
+          title="Video"
+          description="Latihan soal dengan video"
+          color={color}
+          onSelect={onClose}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function Pelajaran() {
   const points = useProgress((state) => state.points);
   const hydrated = useProgressHydrated();
   const storageError = useStorageError();
+  const [openLesson, setOpenLesson] = useState<string | null>(null);
+  const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    if (!openLesson) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpenLesson(null);
+      triggers.current[openLesson]?.focus();
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [openLesson]);
 
   return (
     <main className="relative isolate h-dvh w-full overflow-hidden bg-linear-to-r from-[#e7f6ff] via-[#fbfffd] to-[#e2ffed] font-sans text-[#075f4d] antialiased max-sm:from-[#c7edff] max-sm:via-[#c7edff] max-sm:to-[#c7edff]">
@@ -122,54 +294,34 @@ export default function Pelajaran() {
 
       <section
         aria-label="Daftar pelajaran"
-        className="absolute left-1/2 top-[17%] grid w-[54%] max-w-[780px] -translate-x-1/2 grid-cols-2 gap-[clamp(14px,2vh,22px)] max-sm:inset-x-[9.5%] max-sm:top-[29%] max-sm:w-auto max-sm:translate-x-0 max-sm:grid-cols-1 max-sm:gap-[clamp(10px,1.8vh,14px)]"
+        className="absolute left-1/2 top-[17%] z-30 grid w-[54%] max-w-[780px] -translate-x-1/2 grid-cols-2 gap-[clamp(14px,2vh,22px)] max-sm:inset-x-[9.5%] max-sm:top-[29%] max-sm:w-auto max-sm:translate-none max-sm:grid-cols-1 max-sm:gap-[clamp(10px,1.8vh,14px)]"
       >
-        {lessons.map(({ title, count, symbol, color, accent, badge, to }) => {
-          const contents = (
-            <>
-              <span className="grid h-[clamp(58px,9vw,82px)] w-[clamp(58px,9vw,82px)] shrink-0 place-items-center rounded-[clamp(14px,1.6vw,20px)] bg-white text-center max-sm:h-[clamp(42px,12vw,56px)] max-sm:w-[clamp(42px,12vw,56px)] max-sm:rounded-[13px]">
-                <span className={`text-[clamp(20px,2vw,26px)] leading-none font-extrabold max-sm:text-[clamp(18px,5vw,20px)] ${accent}`}>
-                  {symbol}
-                </span>
-              </span>
-              <span className="flex min-w-0 flex-col items-start gap-2">
-                <span className="text-[clamp(15px,1.7vw,20px)] leading-tight font-bold max-sm:text-[clamp(11px,3.4vw,14px)]">
-                  {title === "Mengenal Angka" ? (
-                    <>
-                      Mengenal
-                      <br />
-                      Angka
-                    </>
-                  ) : title}
-                </span>
-                <span className={`rounded-full px-3 py-1 text-[8px] leading-none font-extrabold tracking-[0.08em] uppercase max-sm:px-2.5 ${badge}`}>
-                  {count}
-                </span>
-              </span>
-            </>
-          );
-          const className = clsx(
-            "flex min-h-[clamp(92px,18vh,124px)] items-center gap-4 rounded-[clamp(20px,2.5vw,28px)] border-[4px] border-white/25 px-[clamp(14px,1.8vw,22px)] text-left text-white no-underline shadow-[0_6px_0_#0000001a] transition hover:-translate-y-1 hover:shadow-[0_9px_0_#00000018] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075f4d] max-sm:min-h-[clamp(72px,13vh,92px)] max-sm:gap-2 max-sm:rounded-[22px] max-sm:border-[3px] max-sm:px-[clamp(8px,4vw,16px)]",
-            color,
-          );
-
-          return to ? (
-            <Link className={className} key={title} to={to}>
-              {contents}
-            </Link>
-          ) : (
-            <button
-              className={className}
-              key={title}
-              type="button"
-              disabled
-              aria-label={`${title} (segera hadir)`}
-            >
-              {contents}
-            </button>
-          );
-        })}
+        {lessons.map((lesson) => (
+          <LessonCard
+            key={lesson.id}
+            lesson={lesson}
+            open={openLesson === lesson.id}
+            onToggle={() =>
+              setOpenLesson((current) =>
+                current === lesson.id ? null : lesson.id,
+              )
+            }
+            onClose={() => setOpenLesson(null)}
+            triggerRef={(node) => {
+              triggers.current[lesson.id] = node;
+            }}
+          />
+        ))}
       </section>
+
+      <div
+        aria-hidden="true"
+        onClick={() => setOpenLesson(null)}
+        className={clsx(
+          "fixed inset-0 z-20 bg-transparent transition-opacity duration-200 max-sm:bg-[#083f34]/30 max-sm:backdrop-blur-[2px]",
+          openLesson ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      />
 
       <div className="absolute bottom-[8%] left-[16%] text-[#50b99a] max-sm:bottom-[1.5%] max-sm:left-[70%]">
         <svg className="h-8 w-8 max-sm:h-5 max-sm:w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
